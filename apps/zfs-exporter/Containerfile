@@ -1,4 +1,4 @@
-ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi:latest@sha256:7985bb8dd16479e7661f067fc612559d9043e7d49febae2298c94929fd305be8
+ARG UBI_IMAGE=registry.access.redhat.com/ubi10/ubi:latest@sha256:895f4775d73b4d6f7c58f8643b2d67a5000c035726247afbca09e8b3259b2446
 ARG UBI_IMAGE_MINIMAL=registry.access.redhat.com/ubi10/ubi-minimal:latest@sha256:d878ee3be25356c51a51cbd88de279a541de4ca75e4549d1e8cb22a63f7db23c
 
 # ---------------------------------------------------------------------------
