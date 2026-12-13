@@ -6,7 +6,7 @@
     "@piotr-agier/google-drive-mcp": "2.14.1"
   },
   "overrides": {
-    "gaxios": "8.3.3",
+    "gaxios": "8.4.0",
     "zod": "4.6.7"
   }
 }
