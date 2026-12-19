@@ -1,0 +1,17 @@
+ARG UBI_IMAGE_MINIMAL=registry.access.redhat.com/ubi10/ubi-minimal:latest@sha256:e4afdd8e55559329964e4935c83bfe0dafe65dd3ece550c4e5f531127b6c31ae
+
+FROM ${UBI_IMAGE_MINIMAL}
+
+# nut-client (upsmon, upssched, upsc) is packaged in EPEL 10, not UBI.
+# util-linux-core provides nsenter, used to power off the host.
+RUN rpm -ivh --quiet https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm \
+    && microdnf install -y --setopt=install_weak_deps=0 --nodocs nut-client util-linux-core \
+    && microdnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/yum /var/log/dnf* /var/log/yum.*
+
+COPY --chmod=0755 ups-shutdown ups-shutdown-cmd /usr/local/bin/
+
+# Root is required: upsmon manages its own privileges and the shutdown command
+# enters the host's namespaces. Deploy with hostPID and privileged.
+USER 0
+ENTRYPOINT ["/usr/local/bin/ups-shutdown"]

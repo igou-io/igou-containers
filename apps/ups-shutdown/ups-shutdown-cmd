@@ -1,0 +1,33 @@
+#!/bin/bash
+# upssched CMDSCRIPT and upsmon SHUTDOWNCMD for ups-shutdown.
+#   onbatt  the on-battery timer expired: power off the host
+#   fsd     upsmon decided to shut down (FSD from the primary, or OB+LB)
+#   log-*   record an event in the pod log
+set -uo pipefail
+
+run=/run/nut
+# shellcheck disable=SC1091
+[[ -r "$run/env" ]] && . "$run/env"
+
+log() {
+  local out=/dev/stderr pid
+  pid=$(cat "$run/entry.pid" 2>/dev/null) && [[ -w "/proc/$pid/fd/1" ]] && out="/proc/$pid/fd/1"
+  echo "$(date -u +%FT%TZ) ups-shutdown: $*" > "$out"
+}
+
+poweroff_host() {
+  if [[ "${DRY_RUN:-false}" == "true" ]]; then
+    log "DRY_RUN: would power off the host ($1)"
+    return 0
+  fi
+  log "powering off the host ($1)"
+  # A normal systemd poweroff, so the kubelet's graceful node shutdown runs.
+  nsenter --target 1 --mount --uts --ipc --net --pid -- systemctl poweroff
+}
+
+case "${1:-}" in
+  onbatt) poweroff_host "on battery past this node's delay" ;;
+  fsd) poweroff_host "forced shutdown or low battery from the NUT server" ;;
+  log-*) log "event ${1#log-} on ${UPSNAME:-ups}" ;;
+  *) log "unknown command '${1:-}'" ;;
+esac
