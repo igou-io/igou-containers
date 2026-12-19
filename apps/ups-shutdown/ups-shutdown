@@ -1,0 +1,87 @@
+#!/bin/bash
+# Run upsmon as a NUT secondary for one UPS and power off this host after it
+# has been on battery for a per-node delay. A node can also watch its own UPS. A forced shutdown (FSD) from the
+# NUT primary, or on-battery plus low-battery, powers it off immediately.
+#
+# Environment:
+#   UPS            default UPS to monitor, e.g. cyberpower1500@upsmonitor.igou.systems (required)
+#   NUT_USER       upsd user with "upsmon secondary" (default: monitor)
+#   NUT_PASSWORD   its password (required)
+#   NODE_NAME      this node's name, used to look up its entry
+#   DELAYS_FILE    "<node> <seconds> [<ups>]" lines (default: /etc/ups-shutdown/delays)
+#   DEFAULT_DELAY  seconds on battery when the node has no entry (default: 30)
+#   DRY_RUN        "true" logs the power-off instead of doing it (default: false)
+set -euo pipefail
+
+: "${UPS:?UPS is required}"
+: "${NUT_PASSWORD:?NUT_PASSWORD is required}"
+NUT_USER="${NUT_USER:-monitor}"
+DELAYS_FILE="${DELAYS_FILE:-/etc/ups-shutdown/delays}"
+DEFAULT_DELAY="${DEFAULT_DELAY:-30}"
+DRY_RUN="${DRY_RUN:-false}"
+
+delay="$DEFAULT_DELAY"
+if [[ -n "${NODE_NAME:-}" && -r "$DELAYS_FILE" ]]; then
+  read -r node_delay node_ups < <(awk -v n="$NODE_NAME" '$1 == n {print $2, $3; exit}' "$DELAYS_FILE") || true
+  delay="${node_delay:-$DEFAULT_DELAY}"
+  UPS="${node_ups:-$UPS}"
+fi
+[[ "$delay" =~ ^[0-9]+$ ]] || { echo "invalid delay '$delay'" >&2; exit 1; }
+
+run=/run/nut
+conf=/etc/ups-shutdown-run
+mkdir -p "$run" "$conf"
+# upsmon and upssched log to syslog, which a container does not have. The
+# command script writes to this process's stdout so events reach the pod log.
+echo "$$" > "$run/entry.pid"
+printf 'DRY_RUN=%q\n' "$DRY_RUN" > "$run/env"
+
+umask 077
+cat > "$conf/upsmon.conf" <<EOF
+RUN_AS_USER root
+MONITOR $UPS 1 $NUT_USER $NUT_PASSWORD secondary
+MINSUPPLIES 1
+SHUTDOWNCMD "/usr/local/bin/ups-shutdown-cmd fsd"
+NOTIFYCMD /usr/sbin/upssched
+NOTIFYFLAG ONBATT EXEC
+NOTIFYFLAG ONLINE EXEC
+NOTIFYFLAG LOWBATT EXEC
+NOTIFYFLAG FSD EXEC
+NOTIFYFLAG COMMBAD EXEC
+NOTIFYFLAG COMMOK EXEC
+POLLFREQ 2
+POLLFREQALERT 2
+DEADTIME 15
+FINALDELAY 0
+POWERDOWNFLAG $run/killpower
+EOF
+
+cat > "$conf/upssched.conf" <<EOF
+CMDSCRIPT /usr/local/bin/ups-shutdown-cmd
+PIPEFN $run/upssched.pipe
+LOCKFN $run/upssched.lock
+AT ONBATT * START-TIMER onbatt $delay
+AT ONBATT * EXECUTE log-onbatt
+AT ONLINE * CANCEL-TIMER onbatt
+AT ONLINE * EXECUTE log-online
+AT LOWBATT * EXECUTE log-lowbatt
+AT FSD * EXECUTE log-fsd
+AT COMMBAD * EXECUTE log-commbad
+AT COMMOK * EXECUTE log-commok
+EOF
+
+export NUT_CONFPATH="$conf" NUT_STATEPATH="$run"
+echo "ups-shutdown: node=${NODE_NAME:-unknown} ups=$UPS delay=${delay}s dry_run=$DRY_RUN"
+# upsmon ignores SIGTERM as PID 1, so supervise it and forward the signal.
+/usr/sbin/upsmon -F &
+upsmon_pid=$!
+trap 'kill -TERM "$upsmon_pid" 2>/dev/null' TERM INT
+set +e
+wait "$upsmon_pid"
+rc=$?
+# A trapped signal interrupts wait; wait again for upsmon to finish exiting.
+if kill -0 "$upsmon_pid" 2>/dev/null; then
+  wait "$upsmon_pid"
+  rc=$?
+fi
+exit "$rc"

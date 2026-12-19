@@ -101,6 +101,19 @@ Vendoring is intentional: rigrunner's source of truth is the `rigrunner-fable` p
 **Dependencies managed by Renovate:**
 - `FROM` lines — UBI base image digests (dockerfile manager)
 
+### ups-shutdown
+
+Per-node UPS shutdown client for OpenShift nodes: NUT `upsmon` (secondary) and
+`upssched` from EPEL 10 on UBI 10 minimal, plus `nsenter` from
+`util-linux-core`. It powers the host off (`systemctl poweroff` in the host's
+namespaces) after a per-node delay on battery, or at once on FSD or low battery.
+Has a `DRY_RUN` mode. A deliberate deviation from the UID 1001 convention: it
+runs as root and needs `hostPID` and a privileged container. See
+`apps/ups-shutdown/README.md`.
+
+**Dependencies managed by Renovate:**
+- `FROM` lines — UBI base image digests (dockerfile manager)
+
 ## Build Conventions
 
 - Use `Containerfile` (not `Dockerfile`)
