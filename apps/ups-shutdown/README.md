@@ -15,11 +15,11 @@ the kubelet's graceful node shutdown still runs.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `UPS` | required | UPS to monitor, e.g. `cyberpower1500@upsmonitor.igou.systems` |
+| `UPS` | required | default UPS to monitor, e.g. `cyberpower1500@upsmonitor.igou.systems` |
 | `NUT_USER` | `monitor` | upsd user with `upsmon secondary` |
 | `NUT_PASSWORD` | required | its password |
-| `NODE_NAME` | unset | node name, used to look up its delay |
-| `DELAYS_FILE` | `/etc/ups-shutdown/delays` | lines of `<node> <seconds>` |
+| `NODE_NAME` | unset | node name, used to look up its entry |
+| `DELAYS_FILE` | `/etc/ups-shutdown/delays` | lines of `<node> <seconds> [<ups>]`; `<ups>` overrides `UPS` for a node on another UPS |
 | `DEFAULT_DELAY` | `30` | seconds on battery for nodes without an entry |
 | `DRY_RUN` | `false` | `true` logs `would power off` instead of powering off |
 

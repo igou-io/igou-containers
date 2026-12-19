@@ -1,14 +1,14 @@
 #!/bin/bash
 # Run upsmon as a NUT secondary for one UPS and power off this host after it
-# has been on battery for a per-node delay. A forced shutdown (FSD) from the
+# has been on battery for a per-node delay. A node can also watch its own UPS. A forced shutdown (FSD) from the
 # NUT primary, or on-battery plus low-battery, powers it off immediately.
 #
 # Environment:
-#   UPS            UPS to monitor, e.g. cyberpower1500@upsmonitor.igou.systems (required)
+#   UPS            default UPS to monitor, e.g. cyberpower1500@upsmonitor.igou.systems (required)
 #   NUT_USER       upsd user with "upsmon secondary" (default: monitor)
 #   NUT_PASSWORD   its password (required)
-#   NODE_NAME      this node's name, used to look up its delay
-#   DELAYS_FILE    "<node> <seconds>" lines (default: /etc/ups-shutdown/delays)
+#   NODE_NAME      this node's name, used to look up its entry
+#   DELAYS_FILE    "<node> <seconds> [<ups>]" lines (default: /etc/ups-shutdown/delays)
 #   DEFAULT_DELAY  seconds on battery when the node has no entry (default: 30)
 #   DRY_RUN        "true" logs the power-off instead of doing it (default: false)
 set -euo pipefail
@@ -22,8 +22,9 @@ DRY_RUN="${DRY_RUN:-false}"
 
 delay="$DEFAULT_DELAY"
 if [[ -n "${NODE_NAME:-}" && -r "$DELAYS_FILE" ]]; then
-  node_delay=$(awk -v n="$NODE_NAME" '$1 == n {print $2; exit}' "$DELAYS_FILE")
+  read -r node_delay node_ups < <(awk -v n="$NODE_NAME" '$1 == n {print $2, $3; exit}' "$DELAYS_FILE") || true
   delay="${node_delay:-$DEFAULT_DELAY}"
+  UPS="${node_ups:-$UPS}"
 fi
 [[ "$delay" =~ ^[0-9]+$ ]] || { echo "invalid delay '$delay'" >&2; exit 1; }
 
