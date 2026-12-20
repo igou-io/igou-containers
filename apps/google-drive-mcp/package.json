@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@piotr-agier/google-drive-mcp": "2.14.1"
+    "@piotr-agier/google-drive-mcp": "2.16.0"
   },
   "overrides": {
     "gaxios": "8.4.0",
