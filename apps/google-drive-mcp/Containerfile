@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:latest@sha256:96a36ff120ec0370b827abae779348569c3f5de52594590518f0f084bdb428b6 AS dependencies
+FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:latest@sha256:0b0144576e56b930ef2a9c945c60112a37ec8e5cd829f5d3574a31e5d22b9d5b AS dependencies
 USER 0
 WORKDIR /opt/gdrive-mcp
 COPY package.json package-lock.json ./
@@ -7,7 +7,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && \
     node patch-upstream.mjs && \
     npm cache clean --force
 
-FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:latest@sha256:96a36ff120ec0370b827abae779348569c3f5de52594590518f0f084bdb428b6
+FROM registry.access.redhat.com/ubi10/nodejs-22-minimal:latest@sha256:0b0144576e56b930ef2a9c945c60112a37ec8e5cd829f5d3574a31e5d22b9d5b
 ENV NODE_ENV=production \
     XDG_CONFIG_HOME=/tmp/gdrive-mcp \
     XDG_CACHE_HOME=/tmp/gdrive-mcp/cache
