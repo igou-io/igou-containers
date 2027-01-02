@@ -33,7 +33,7 @@ sys.path.insert(0, '/opt/hermes')
 from importlib.metadata import version
 import tomllib
 import kubernetes
-from tools.environments.kubernetes import STARTER_SESSION_OBJECT
+from terminal_backends.kubernetes import STARTER_SESSION_OBJECT
 
 stamp = json.loads(pathlib.Path('/opt/hermes/install-stamp.json').read_text())
 provenance = json.loads(pathlib.Path('/etc/hermes/image-provenance.json').read_text())

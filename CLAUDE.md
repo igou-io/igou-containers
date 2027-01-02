@@ -43,7 +43,7 @@ Complete from-source build of the pinned `david-igou/hermes-agent` Kubernetes
 branch. `apps/hermes-agent-k8s/prepare-context.sh` assembles the source context;
 the Containerfile and Kubernetes/Firecrawl extras are maintained here. Debian/s6
 is retained for compatibility with the fork's PM-managed runtime. Published as
-`ghcr.io/igou-io/hermes-agent-k8s` for the three production Hermes instances.
+`ghcr.io/igou-io/hermes-agent-k8s` for the four production Hermes instances.
 The fork commit is tracked by Renovate in `source.env`; Python/tool dependencies
 come from the fork lock files. See the app README for build and smoke-test commands.
 

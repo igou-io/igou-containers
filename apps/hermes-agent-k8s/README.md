@@ -12,8 +12,8 @@ CI uses the optional preparation hook before the normal image build.
 The Containerfile is adapted from the pinned fork's complete Dockerfile. It
 retains Debian, the fixed SQLite library, s6 supervision, frontend build, and
 PM-managed toolchain so source and runtime stay compatible. This is an exception
-to the usual UBI image convention. It adds `kubernetes` and `firecrawl` to the
-sealed Python environment using the fork's `pyproject.toml` and `uv.lock`;
+to the usual UBI image convention. The sealed Python environment holds every
+extra in the fork's `pyproject.toml` and `uv.lock`, `kubernetes` and `firecrawl` included;
 runtime installation is unnecessary. No old upstream image or partial module
 overlay is used.
 
