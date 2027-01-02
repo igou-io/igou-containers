@@ -47,6 +47,18 @@ is retained for compatibility with the fork's PM-managed runtime. Published as
 The fork commit is tracked by Renovate in `source.env`; Python/tool dependencies
 come from the fork lock files. See the app README for build and smoke-test commands.
 
+### hermes-operator
+
+Maintenance build of hermes-operator v0.1.20, whose upstream images are gone,
+with the Go source copied into the app directory so that Renovate and GitHub
+alerts can track its modules. The build runs the full test suite (envtest
+included). Final stage is `scratch`: binary, CA bundle, license; UID 1001. The
+chart and CRDs live in `igou-openshift/applications/hermes-operator`. See the app
+README before changing source or the Kubernetes library version.
+
+**Dependencies managed by Renovate:** the `go-toolset` digest, all Go modules
+(direct and indirect, grouped), and the `setup-envtest` version.
+
 ### adb-exporter
 
 From-source build of [adb-exporter](https://github.com/david-igou/adb-exporter), a Prometheus exporter for Android devices scraped over the `adb` CLI. UBI 9 based — the runtime needs the `adb` binary, and EPEL packages `android-tools` only for el9 (not el10). Three-stage build:
