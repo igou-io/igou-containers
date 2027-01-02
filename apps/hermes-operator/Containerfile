@@ -1,0 +1,37 @@
+# Maintenance build of hermes-operator: the source in this directory is upstream
+# v0.1.20 with newer Go modules. See README.md.
+FROM --platform=$BUILDPLATFORM registry.access.redhat.com/ubi10/go-toolset:10.3-1798007059@sha256:11d57ab84cf82271015b7918bb9d3fd46e95128cbf62dc95e0e168d07e32f77b AS build
+ARG TARGETOS
+ARG TARGETARCH
+
+# renovate: datasource=go depName=sigs.k8s.io/controller-runtime/tools/setup-envtest
+ARG SETUP_ENVTEST_VERSION="v0.25.3"
+# Kubernetes version the tests run against; matches the k8s.io 0.36 modules.
+ARG ENVTEST_K8S_VERSION="1.36"
+
+# Not /opt/app-root/src: the toolset keeps its module cache there, and ./...
+# would test that too.
+WORKDIR /src
+COPY --chown=1001:0 go.mod go.sum ./
+RUN go mod download
+
+COPY --chown=1001:0 api/ api/
+COPY --chown=1001:0 cmd/ cmd/
+COPY --chown=1001:0 config/ config/
+COPY --chown=1001:0 internal/ internal/
+
+# Renovate merges module updates by itself, so the full suite (including the
+# controller tests against a real kube-apiserver) has to pass in the build.
+RUN go run sigs.k8s.io/controller-runtime/tools/setup-envtest@${SETUP_ENVTEST_VERSION} \
+      use "${ENVTEST_K8S_VERSION}" --bin-dir /tmp/envtest -p path > /tmp/envtest.path && \
+    KUBEBUILDER_ASSETS="$(cat /tmp/envtest.path)" go test ./...
+
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
+    go build -trimpath -buildvcs=false -ldflags "-s -w" -o /tmp/manager ./cmd
+
+FROM scratch
+COPY --from=build /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /tmp/manager /manager
+COPY LICENSE /licenses/LICENSE
+USER 1001
+ENTRYPOINT ["/manager"]

@@ -31,6 +31,57 @@
       "allowedVersions": "<2.4.0"
     },
     {
+      "description": "hermes-operator: update every Go module weekly, indirect ones too, because that is where its CVEs are fixed. The image build runs the full test suite before anything merges",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "require",
+        "indirect"
+      ],
+      "groupName": "hermes-operator go modules",
+      "enabled": true,
+      "postUpdateOptions": [
+        "gomodTidy"
+      ]
+    },
+    {
+      "description": "hermes-operator: untagged Go modules follow the modules that need them",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "hermes-operator: stay on the Kubernetes 0.36 libraries; raise both limits by hand together with the operator source",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "k8s.io/api",
+        "k8s.io/apiextensions-apiserver",
+        "k8s.io/apimachinery",
+        "k8s.io/apiserver",
+        "k8s.io/client-go",
+        "k8s.io/component-base",
+        "k8s.io/streaming"
+      ],
+      "allowedVersions": "<0.37.0"
+    },
+    {
+      "description": "hermes-operator: controller-runtime 0.24 is the release for Kubernetes 0.36",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "sigs.k8s.io/controller-runtime"
+      ],
+      "allowedVersions": "<0.25.0"
+    },
+    {
       "matchManagers": [
         "github-actions"
       ],
