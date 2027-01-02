@@ -1,8 +1,6 @@
 # Maintenance build of hermes-operator: the source in this directory is upstream
 # v0.1.20 with newer Go modules. See README.md.
 FROM --platform=$BUILDPLATFORM registry.access.redhat.com/ubi10/go-toolset:10.3-1798007059@sha256:11d57ab84cf82271015b7918bb9d3fd46e95128cbf62dc95e0e168d07e32f77b AS build
-ARG TARGETOS
-ARG TARGETARCH
 
 # renovate: datasource=go depName=sigs.k8s.io/controller-runtime/tools/setup-envtest
 ARG SETUP_ENVTEST_VERSION="v0.25.3"
@@ -26,6 +24,9 @@ RUN go run sigs.k8s.io/controller-runtime/tools/setup-envtest@${SETUP_ENVTEST_VE
       use "${ENVTEST_K8S_VERSION}" --bin-dir /tmp/envtest -p path > /tmp/envtest.path && \
     KUBEBUILDER_ASSETS="$(cat /tmp/envtest.path)" go test ./...
 
+# Declared here so that the steps above run once, not once per platform.
+ARG TARGETOS
+ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
     go build -trimpath -buildvcs=false -ldflags "-s -w" -o /tmp/manager ./cmd
 
