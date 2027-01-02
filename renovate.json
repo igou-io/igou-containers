@@ -41,16 +41,18 @@
       ],
       "groupName": "hermes-operator go modules",
       "enabled": true,
+      "separateMajorMinor": true,
       "postUpdateOptions": [
         "gomodTidy"
       ]
     },
     {
-      "description": "hermes-operator: untagged Go modules follow the modules that need them",
+      "description": "hermes-operator: new major versions need source changes, and untagged modules follow the modules that need them",
       "matchManagers": [
         "gomod"
       ],
       "matchUpdateTypes": [
+        "major",
         "digest"
       ],
       "enabled": false
